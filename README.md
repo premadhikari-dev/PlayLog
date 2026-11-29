@@ -1,4 +1,5 @@
-# Playlog
+# PlayLog
+PlayLog - A Social Video Game Discovery, Tracking and Recommendation Platform
 
 Playlog is a social video game discovery, tracking, and recommendation platform for a TU BCA 6th Semester Project II. This repository contains the initial development environment; authentication, RAWG integration, API routes, and product pages are not implemented yet.
 
