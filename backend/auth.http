@@ -1,0 +1,90 @@
+@baseUrl = http://localhost:5000
+@origin = http://localhost:3000
+@email = playlog-auth-test@example.invalid
+@password = REPLACE_WITH_LOCAL_TEST_PASSWORD
+@wrongPassword = REPLACE_WITH_A_DIFFERENT_TEST_PASSWORD
+
+### 1. Register a test user (201; run once, then use the duplicate request)
+POST {{baseUrl}}/api/auth/register
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "name": "playlog-auth-test",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 2. Duplicate registration (409)
+POST {{baseUrl}}/api/auth/register
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "name": "playlog-auth-test",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 3. Invalid registration input (400)
+POST {{baseUrl}}/api/auth/register
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "not-an-email",
+  "password": "short"
+}
+
+### 4. Administrator role injection is rejected (400)
+POST {{baseUrl}}/api/auth/register
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "name": "another-test-user",
+  "email": "playlog.admin-injection-test@example.com",
+  "password": "{{password}}",
+  "role": "ADMIN"
+}
+
+### 5. /me without a login cookie (401; run before the successful login)
+GET {{baseUrl}}/api/auth/me
+Origin: {{origin}}
+
+### 6. Login (200; response should set HttpOnly cookie)
+POST {{baseUrl}}/api/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 7. /me with the login cookie (200)
+GET {{baseUrl}}/api/auth/me
+Origin: {{origin}}
+
+### 8. Wrong password (401 with same generic message as an unknown email)
+POST {{baseUrl}}/api/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{wrongPassword}}"
+}
+
+### 9. Logout (200; clears cookie)
+POST {{baseUrl}}/api/auth/logout
+Origin: {{origin}}
+
+### 10. /me after logout (401)
+GET {{baseUrl}}/api/auth/me
+Origin: {{origin}}
+
+### 11. Unexpected browser origin (403)
+GET {{baseUrl}}/api/auth/me
+Origin: http://evil.example

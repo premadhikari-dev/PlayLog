@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LibraryStatus {
+  PLAYING      @map("Playing")
+  PLAYED       @map("Played")
+  WANT_TO_PLAY @map("Want to Play")
+  COMPLETED    @map("Completed")
+  DROPPED      @map("Dropped")
+
+  @@map("library_status")
+}
+
+enum ListVisibility {
+  PUBLIC  @map("public")
+  PRIVATE @map("private")
+
+  @@map("list_visibility")
+}
+
+enum NotificationType {
+  FOLLOW
+  REVIEW_LIKE
+  COMMENT
+  SYSTEM
+
+  @@map("notification_type")
+}
+
+/// Stores account identity and a password hash only; plaintext passwords must never be persisted.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique(map: "users_username_key") @db.VarChar(32)
+  email        String   @unique(map: "users_email_key") @db.VarChar(254)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  bio          String?  @db.Text
+  profileImage String?  @map("profile_image") @db.VarChar(2048)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  library       UserGame[]
+  reviews       Review[]
+  lists         GameList[]
+  following     Follow[]       @relation("UserFollowing")
+  followers     Follow[]       @relation("UserFollowers")
+  reviewLikes   ReviewLike[]
+  comments      Comment[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+/// A game is keyed externally by its RAWG integer ID so imports remain idempotent.
+model Game {
+  id            String    @id @default(uuid()) @db.Uuid
+  externalApiId Int       @unique(map: "games_external_api_id_key") @map("external_api_id")
+  name          String    @db.VarChar(255)
+  description   String?   @db.Text
+  releaseDate   DateTime? @map("release_date") @db.Date
+  coverImage    String?   @map("cover_image") @db.VarChar(2048)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  genres    GameGenre[]
+  libraries UserGame[]
+  reviews   Review[]
+  listItems ListGame[]
+
+  @@index([name], map: "games_name_idx")
+  @@index([releaseDate], map: "games_release_date_idx")
+  @@map("games")
+}
+
+model Genre {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique(map: "genres_name_key") @db.VarChar(100)
+
+  games GameGenre[]
+
+  @@map("genres")
+}
+
+/// The composite primary key is also the required unique pair and is efficient for game-to-genre reads.
+model GameGenre {
+  gameId  String @map("game_id") @db.Uuid
+  genreId String @map("genre_id") @db.Uuid
+
+  game  Game  @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([gameId, genreId])
+  @@index([genreId], map: "game_genres_genre_id_idx")
+  @@map("game_genres")
+}
+
+/// A user's library state is unique per game; indexes support per-user status and per-game member lookups.
+model UserGame {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  gameId         String        @map("game_id") @db.Uuid
+  status         LibraryStatus
+  personalRating Decimal?      @map("personal_rating") @db.Decimal(3, 1)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([userId, gameId], map: "user_games_user_id_game_id_key")
+  @@index([userId, status], map: "user_games_user_id_status_idx")
+  @@index([gameId], map: "user_games_game_id_idx")
+  @@map("user_games")
+}
+
+/// One canonical review per user and game is used; edits update that review instead of creating duplicates.
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  gameId    String   @map("game_id") @db.Uuid
+  rating    Decimal  @db.Decimal(3, 1)
+  content   String   @db.Text
+  spoiler   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  game  Game         @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  likes ReviewLike[]
+  comments Comment[]
+
+  @@unique([userId, gameId], map: "reviews_user_id_game_id_key")
+  @@index([gameId, createdAt], map: "reviews_game_id_created_at_idx")
+  @@index([userId, createdAt], map: "reviews_user_id_created_at_idx")
+  @@map("reviews")
+}
+
+model GameList {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  title       String         @db.VarChar(150)
+  description String?        @db.Text
+  visibility  ListVisibility @default(PRIVATE)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  games ListGame[]
+
+  @@index([userId, visibility, createdAt], map: "game_lists_user_visibility_created_idx")
+  @@map("game_lists")
+}
+
+/// Positions are zero-based. The extra list/position uniqueness prevents ambiguous display order.
+model ListGame {
+  listId   String @map("list_id") @db.Uuid
+  gameId   String @map("game_id") @db.Uuid
+  position Int
+
+  list GameList @relation(fields: [listId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  game Game     @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([listId, gameId])
+  @@unique([listId, position], map: "list_games_list_id_position_key")
+  @@index([gameId], map: "list_games_game_id_idx")
+  @@map("list_games")
+}
+
+/// The composite primary key prevents duplicate directed follows; a SQL check below forbids self-follows.
+model Follow {
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId], map: "follows_following_id_idx")
+  @@map("follows")
+}
+
+model ReviewLike {
+  userId    String   @map("user_id") @db.Uuid
+  reviewId  String   @map("review_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([userId, reviewId])
+  @@index([reviewId], map: "review_likes_review_id_idx")
+  @@map("review_likes")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  reviewId  String   @map("review_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([reviewId, createdAt], map: "comments_review_id_created_at_idx")
+  @@index([userId], map: "comments_user_id_idx")
+  @@map("comments")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, isRead, createdAt], map: "notifications_user_read_created_idx")
+  @@map("notifications")
+}
