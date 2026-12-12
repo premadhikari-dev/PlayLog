@@ -17,6 +17,8 @@
     "test:reviews": "tsx --test scripts/reviews.test.ts",
     "test:recommendation-algorithm": "tsx --test scripts/recommendation-algorithm.test.ts",
     "test:recommendations": "tsx --test scripts/recommendations.test.ts",
+    "test:social-unit": "tsx --test scripts/social-unit.test.ts",
+    "test:social": "tsx --test scripts/social.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:init": "prisma migrate dev --name init_playlog",
