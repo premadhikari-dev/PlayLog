@@ -1,0 +1,31 @@
+.game-reviews { margin-block: 2.5rem; color: #e9e6f0; }
+.game-reviews h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.04em; }
+.review-panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; margin-block: 1rem 2rem; }
+.review-panel, .community-review { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #35323e; border-radius: 14px; background: #15141c; }
+.game-reviews h3, .review-form legend { font-size: 1.05rem; font-weight: 650; }
+.game-reviews p, .review-list-header label, .review-form label { font-size: .875rem; color: #c5c0cf; }
+.game-reviews p { margin-block: .75rem; }
+.game-reviews p:empty { margin: 0; }
+.community-average, .review-score { display: flex; align-items: center; gap: .45rem; color: #e6cf92; }
+.community-average { margin-top: .8rem; }
+.community-average strong { font-size: 2rem; }
+.rating-distribution { list-style: none; padding: 0; font-size: .8rem; }
+.rating-distribution li { display: grid; grid-template-columns: 2rem 1fr minmax(2rem, auto); align-items: center; gap: .5rem; }
+.rating-distribution progress { accent-color: #baa3ff; width: 100%; height: .5rem; }
+.rating-distribution li > :last-child { text-align: right; }
+.review-form fieldset { display: grid; min-width: 0; gap: .8rem; border: 0; padding: 0; }
+.review-form legend { margin-bottom: .75rem; }
+.review-form label { display: grid; gap: .3rem; }
+.game-reviews select, .review-form textarea { padding: .5rem; border: 1px solid #454050; border-radius: 8px; background: #1d1b25; color: #efecf5; font: inherit; }
+.review-form textarea { width: 100%; resize: vertical; }
+.review-form .spoiler-check, .review-buttons, .review-list-header, .community-review header { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.review-list-header { justify-content: space-between; margin-bottom: .85rem; }
+.community-review { margin-block: .6rem; overflow-wrap: anywhere; }
+.community-review time { margin-inline-start: auto; font-size: .8rem; color: #b7b0c3; }
+.community-review p { white-space: pre-wrap; }
+.community-review summary { margin-top: .75rem; color: #d4c5ff; cursor: pointer; }
+.game-reviews [role=alert] { color: #ffb9b2; }
+.game-reviews nav { margin-top: 1rem; }
+@media (max-width: 680px) {
+  .review-panels { grid-template-columns: minmax(0, 1fr); }
+}

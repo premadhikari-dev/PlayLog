@@ -14,6 +14,7 @@
     "test:games-smoke": "tsx scripts/games-smoke.ts",
     "test:catalogue-filter": "tsx --test scripts/catalogue-filter.test.ts",
     "test:library-smoke": "tsx scripts/library-smoke.ts",
+    "test:reviews": "tsx --test scripts/reviews.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:init": "prisma migrate dev --name init_playlog",

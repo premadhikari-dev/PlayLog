@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, ExternalLink, Gamepad2, Globe2, Monitor, Star } from "lucide-react";
 import { GameImage } from "@/components/games/GameImage";
+import { GameReviews } from "@/components/reviews/GameReviews";
 import { LibraryGameActions } from "@/components/library/LibraryGameActions";
 import { ApiError } from "@/lib/api";
 import { gameDescription, formatReleaseDate, rawgItemLabel, rawgWebsite } from "@/lib/game-format";
@@ -166,6 +167,7 @@ export function GameDetails({ rawgId }: { rawgId: string }) {
           <p className="rawg-attribution">Game information provided by <a href="https://rawg.io" target="_blank" rel="noreferrer noopener">RAWG</a>.</p>
         </aside>
       </div>
+      <GameReviews key={game.id} game={game.id} />
     </article>
   );
 }
