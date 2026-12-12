@@ -22,7 +22,10 @@ function AccountDetails() {
           <div><span><Mail size={16} /> Email</span><strong>{user.email}</strong></div>
           <div><span><CalendarDays size={16} /> Joined</span><strong>{new Date(user.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</strong></div>
         </div>
-        <Link href="/library" className="button button-primary button-small account-library-link">Open my library</Link>
+        <div className="account-shortcuts account-library-link">
+          <Link href="/library" className="button button-primary button-small">Open my library</Link>
+          <Link href="/recommendations" className="button button-secondary button-small">View recommendations</Link>
+        </div>
         <div className="account-footnote">Password and authentication details are never shown in your profile.</div>
       </div>
     </section>

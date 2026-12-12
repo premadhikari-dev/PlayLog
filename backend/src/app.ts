@@ -7,6 +7,7 @@ import authRouter from "./routes/auth.routes.js";
 import gamesRouter from "./routes/games.routes.js";
 import libraryRouter from "./routes/library.routes.js";
 import reviewRouter from "./routes/review.routes.js";
+import recommendationRouter from "./routes/recommendation.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRouter);
 app.use("/api/library", libraryRouter);
 app.use("/api/reviews", reviewRouter);
+app.use("/api/recommendations", recommendationRouter);
 app.use("/api", gamesRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

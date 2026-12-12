@@ -1,14 +1,24 @@
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Star } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatReleaseDate } from "@/lib/game-format";
 import type { Game } from "@/types/games";
 import { GameImage } from "./GameImage";
 
-export function GameCard({ game }: { game: Game }) {
+type CardGame = Pick<Game, "id" | "name" | "released" | "background_image" | "rating"> & {
+  genres?: { id: string | number; name: string }[];
+};
+
+export function GameCard({ game, children, describedBy, genreLimit = 2 }: {
+  game: CardGame;
+  children?: ReactNode;
+  describedBy?: string;
+  genreLimit?: number;
+}) {
   const releaseDate = formatReleaseDate(game.released);
 
   return (
-    <Link className="game-card" href={`/games/${game.id}`} aria-label={`View ${game.name} details`}>
+    <Link className="game-card" href={`/games/${game.id}`} aria-label={`View ${game.name} details`} aria-describedby={describedBy}>
       <GameImage game={game} className="game-card-image" />
       <div className="game-card-content">
         <div className="game-card-title-row">
@@ -23,9 +33,10 @@ export function GameCard({ game }: { game: Game }) {
         </div>
         {game.genres?.length ? (
           <div className="game-card-genres" aria-label="Genres">
-            {game.genres.slice(0, 2).map((genre) => <span className="genre-tag" key={genre.id}>{genre.name}</span>)}
+            {game.genres.slice(0, genreLimit).map((genre) => <span className="genre-tag" key={genre.id}>{genre.name}</span>)}
           </div>
         ) : null}
+        {children}
       </div>
     </Link>
   );

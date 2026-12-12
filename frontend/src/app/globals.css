@@ -722,6 +722,19 @@ button { color: inherit; }
 .library-spinning { animation: library-spin .9s linear infinite; }
 @keyframes library-spin { to { transform: rotate(360deg); } }
 .account-library-link { margin-top: 20px; }
+.account-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.recommendation-match {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: #c6bdce;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.recommendation-match strong { color: #d5c3ff; }
+.recommendation-match p { margin: 4px 0 0; }
 
 @media (max-width: 1020px) {
   .library-stats { grid-template-columns: repeat(3,minmax(0,1fr)); }

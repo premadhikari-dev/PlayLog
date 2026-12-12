@@ -36,6 +36,9 @@ export function Navbar() {
           <Link href="/" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Discover</Link>
           <Link href="/games" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Games</Link>
           <Link href="/library" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>My Library</Link>
+          {!isLoading && user && (
+            <Link href="/recommendations" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Recommendations</Link>
+          )}
           <Link href="/games#game-search" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Search</Link>
           <Link href="/account" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Account</Link>
         </nav>
