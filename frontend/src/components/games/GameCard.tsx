@@ -33,7 +33,7 @@ export function GameCard({ game, children, describedBy, genreLimit = 2 }: {
         </div>
         {game.genres?.length ? (
           <div className="game-card-genres" aria-label="Genres">
-            {game.genres.slice(0, genreLimit).map((genre) => <span className="genre-tag" key={genre.id}>{genre.name}</span>)}
+            {game.genres.slice(0, genreLimit).map((genre) => <span className="genre-tag" key={genre.name}>{genre.name}</span>)}
           </div>
         ) : null}
         {children}

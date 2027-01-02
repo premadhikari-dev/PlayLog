@@ -8,6 +8,7 @@ export type LoginCredentials = {
 
 export type RegistrationDetails = LoginCredentials & {
   name: string;
+  genres: string[];
 };
 
 export async function loginRequest(credentials: LoginCredentials): Promise<UserProfile> {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -10,15 +10,20 @@ import { reviewApi, ratingSteps, type Review, type ReviewSort } from "@/lib/revi
 import { ApiError } from "@/lib/api";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewResource } from "./ReviewResource";
+import { ReviewActions } from "@/components/social/ReviewActions";
+import { PlayerLink } from "@/components/social/Shared";
 import "./reviews.css";
 
 function ReviewCard({ review }: { review: Review }) {
+  const { user } = useAuth();
   return <article className="community-review">
-    <header><strong>{review.username}</strong><span className="review-score"><Star size={15} aria-hidden /> {review.rating.toFixed(1)} / 5</span>
+    <header><PlayerLink player={{ id: review.authorId, username: review.username }} />
+      <span className="review-score"><Star size={15} aria-hidden /> {review.rating.toFixed(1)} / 5</span>
       <time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</time></header>
     {review.content && (review.containsSpoilers
       ? <details><summary>Spoiler · Show or hide review</summary><p>{review.content}</p></details>
       : <p>{review.content}</p>)}
+    <ReviewActions key={user?.id ?? "guest"} viewer={user?.id} review={review} />
   </article>;
 }
 
@@ -28,6 +33,9 @@ export function GameReviews({ game }: { game: number }) {
   const [sort, setSort] = useState<ReviewSort>("newest");
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
+  const section = useRef<HTMLElement>(null);
+  // This mounts after the game loads, when the browser has already given up on the #reviews link.
+  useEffect(() => { if (location.hash === "#reviews") section.current?.scrollIntoView({ behavior: "instant" }); }, []);
   const stats = useCallback((signal: AbortSignal) => reviewApi.stats(game, signal), [game]);
   const list = useCallback((signal: AbortSignal) => reviewApi.list(game, page, sort, signal), [game, page, sort]);
   const mine = useCallback(async (signal: AbortSignal) => {
@@ -42,7 +50,7 @@ export function GameReviews({ game }: { game: number }) {
     setRevision(n => n + 1);
     setNotice(message);
   }
-  return <section className="game-reviews" aria-labelledby="ratings-title">
+  return <section ref={section} id="reviews" className="game-reviews" aria-labelledby="ratings-title">
     <h2 id="ratings-title">Ratings &amp; Reviews</h2>
     <div className="review-panels">
       <section className="review-panel">

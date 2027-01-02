@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Avatar } from "@/components/social/Avatar";
+import { NotificationBell } from "@/components/social/Notifications";
+import "@/components/social/social.css";
 import { Gamepad2, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
@@ -39,7 +42,11 @@ export function Navbar() {
           {!isLoading && user && (
             <Link href="/recommendations" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Recommendations</Link>
           )}
-          <Link href="/games#game-search" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Search</Link>
+          {user ? <>
+            <Link href="/feed" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Feed</Link>
+            <Link href="/users" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Players</Link>
+          </>
+            : <Link href="/games#game-search" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Search</Link>}
           <Link href="/account" className="nav-link" onClick={() => setMobileNavigationOpen(false)}>Account</Link>
         </nav>
 
@@ -48,10 +55,11 @@ export function Navbar() {
             <span className="header-loading" aria-label="Checking session" />
           ) : user ? (
             <>
-              <Link href="/account" className="profile-chip">
-                <span className="profile-avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
+              <NotificationBell key={user.id} />
+              <Link href={"/users/" + user.id} className="profile-chip">
+                <Avatar player={user} />
                 <span className="profile-chip-name">{user.username}</span>
-                <span className="profile-chip-account">Account</span>
+                <span className="profile-chip-account">Profile</span>
               </Link>
               <button type="button" className="nav-logout" onClick={handleLogout} aria-label="Log out">
                 <LogOut size={16} /> <span>Log out</span>

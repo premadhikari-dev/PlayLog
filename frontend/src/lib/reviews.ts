@@ -2,6 +2,7 @@ import { apiRequest, ApiError } from "@/lib/api";
 
 export type ReviewInput = { rating: number; content: string; containsSpoilers: boolean };
 export type Review = ReviewInput & {
+  authorId: string; likeCount: number; commentCount: number;
   id: string; gameId: number; username: string; createdAt: string; updatedAt: string;
 };
 export type ReviewSort = "newest" | "oldest" | "highest-rated";

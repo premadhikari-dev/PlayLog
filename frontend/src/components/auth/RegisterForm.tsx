@@ -5,8 +5,10 @@ import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { GenrePicker } from "@/components/account/GenrePicker";
+import "@/components/account/account.css";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -26,6 +28,7 @@ const registerSchema = z
     email: z.string().trim().email("Enter a valid email address.").max(254, "Email is too long."),
     password: passwordSchema,
     confirmPassword: z.string(),
+    genres: z.array(z.string()).min(5, "Choose at least 5 genres."),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ["confirmPassword"],
@@ -41,22 +44,23 @@ export function RegisterForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const {
+    control,
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: "onBlur" });
+  } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), mode: "onBlur", defaultValues: { genres: [] } });
 
   const onSubmit = async (values: RegisterValues) => {
     setFormError(null);
     try {
-      await createAccount({ name: values.username, email: values.email, password: values.password });
+      await createAccount({ name: values.username, email: values.email, password: values.password, genres: values.genres });
       router.replace("/login?registered=1");
     } catch (error) {
       if (error instanceof ApiError && error.details.length > 0) {
         for (const detail of error.details) {
           const field = detail.field === "name" ? "username" : detail.field;
-          if (field === "username" || field === "email" || field === "password") {
+          if (field === "username" || field === "email" || field === "password" || field === "genres") {
             setError(field, { message: detail.message });
           }
         }
@@ -139,6 +143,9 @@ export function RegisterForm() {
             </button>
           }
         />
+
+        <Controller control={control} name="genres" render={({ field }) =>
+          <GenrePicker value={field.value} onChange={field.onChange} error={errors.genres?.message} />} />
 
         {formError ? <div className="form-error" role="alert">{formError}</div> : null}
 

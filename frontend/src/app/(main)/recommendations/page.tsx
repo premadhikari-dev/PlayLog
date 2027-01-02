@@ -4,7 +4,7 @@ import { Recommendations } from "@/components/games/Recommendations";
 
 export const metadata: Metadata = {
   title: "Recommendations | Playlog",
-  description: "Discover games that share genres with the games you play and rate.",
+  description: "Games matched to the genres and themes you play and rate.",
 };
 
 export default function RecommendationsPage() {

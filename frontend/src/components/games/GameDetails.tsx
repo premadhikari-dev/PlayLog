@@ -134,7 +134,7 @@ export function GameDetails({ rawgId }: { rawgId: string }) {
         <section className="game-detail-main" aria-labelledby="about-game-title">
           {game.genres?.length ? (
             <div className="detail-genre-list" aria-label="Genres">
-              {game.genres.map((genre) => <span className="genre-tag" key={genre.id}>{genre.name}</span>)}
+              {game.genres.map((genre) => <span className="genre-tag" key={genre.name}>{genre.name}</span>)}
             </div>
           ) : null}
           {description ? (

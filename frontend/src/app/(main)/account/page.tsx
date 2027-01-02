@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { ProtectedOnly } from "@/components/auth/RouteGuard";
+import { AccountSettings } from "@/components/account/AccountSettings";
+import { Avatar } from "@/components/social/Avatar";
 import { useAuth } from "@/hooks/useAuth";
 
 function AccountDetails() {
@@ -13,7 +15,7 @@ function AccountDetails() {
     <section className="container account-page">
       <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to Playlog</Link>
       <div className="account-card">
-        <div className="account-avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</div>
+        <Avatar player={user} className="account-avatar" />
         <span className="eyebrow"><ShieldCheck size={14} /> YOUR PLAYER PROFILE</span>
         <h1>{user.username}</h1>
         <p className="account-intro">Your Playlog account is ready. Keep your gaming history close and pick up where your next great game begins.</p>
@@ -23,10 +25,12 @@ function AccountDetails() {
           <div><span><CalendarDays size={16} /> Joined</span><strong>{new Date(user.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</strong></div>
         </div>
         <div className="account-shortcuts account-library-link">
+          <Link href={"/users/" + user.id} className="button button-secondary button-small">View public profile</Link>
           <Link href="/library" className="button button-primary button-small">Open my library</Link>
           <Link href="/recommendations" className="button button-secondary button-small">View recommendations</Link>
         </div>
-        <div className="account-footnote">Password and authentication details are never shown in your profile.</div>
+        <AccountSettings key={user.id} user={user} />
+        <div className="account-footnote">Your email and password are never shown on your public profile.</div>
       </div>
     </section>
   );
