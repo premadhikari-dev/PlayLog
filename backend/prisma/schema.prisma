@@ -40,10 +40,13 @@ model User {
   email        String   @unique(map: "users_email_key") @db.VarChar(254)
   passwordHash String   @map("password_hash") @db.VarChar(255)
   bio          String?  @db.Text
+  /// API path of the stored avatar, with a version so browsers fetch a replaced picture.
   profileImage String?  @map("profile_image") @db.VarChar(2048)
+  avatar       Bytes?
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  genres        UserGenre[]
   library       UserGame[]
   reviews       Review[]
   lists         GameList[]
@@ -51,7 +54,8 @@ model User {
   followers     Follow[]       @relation("UserFollowers")
   reviewLikes   ReviewLike[]
   comments      Comment[]
-  notifications Notification[]
+  notifications      Notification[] @relation("NotificationRecipient")
+  actedNotifications Notification[] @relation("NotificationActor")
 
   @@map("users")
 }
@@ -64,6 +68,8 @@ model Game {
   description   String?   @db.Text
   releaseDate   DateTime? @map("release_date") @db.Date
   coverImage    String?   @map("cover_image") @db.VarChar(2048)
+  /// Set by `npm run db:recheck-games` when a cached game fails the current catalogue safety rules.
+  hidden        Boolean   @default(false)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -82,6 +88,7 @@ model Genre {
   name String @unique(map: "genres_name_key") @db.VarChar(100)
 
   games GameGenre[]
+  users UserGenre[]
 
   @@map("genres")
 }
@@ -97,6 +104,19 @@ model GameGenre {
   @@id([gameId, genreId])
   @@index([genreId], map: "game_genres_genre_id_idx")
   @@map("game_genres")
+}
+
+/// Favourite genres chosen at registration and editable on the account page.
+model UserGenre {
+  userId  String @map("user_id") @db.Uuid
+  genreId String @map("genre_id") @db.Uuid
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([userId, genreId])
+  @@index([genreId], map: "user_genres_genre_id_idx")
+  @@map("user_genres")
 }
 
 /// A user's library state is unique per game; indexes support per-user status and per-game member lookups.
@@ -133,6 +153,7 @@ model Review {
   game  Game         @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   likes ReviewLike[]
   comments Comment[]
+  notifications Notification[]
 
   @@unique([userId, gameId], map: "reviews_user_id_game_id_key")
   @@index([gameId, createdAt], map: "reviews_game_id_created_at_idx")
@@ -209,6 +230,8 @@ model Comment {
   review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
+  notifications Notification[]
+
   @@index([reviewId, createdAt], map: "comments_review_id_created_at_idx")
   @@index([userId], map: "comments_user_id_idx")
   @@map("comments")
@@ -217,12 +240,21 @@ model Comment {
 model Notification {
   id        String           @id @default(uuid()) @db.Uuid
   userId    String           @map("user_id") @db.Uuid
+  actorId   String?          @map("actor_id") @db.Uuid
+  reviewId  String?          @map("review_id") @db.Uuid
+  commentId String?          @map("comment_id") @db.Uuid
   type      NotificationType
   isRead    Boolean          @default(false) @map("is_read")
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user    User     @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  actor   User?    @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  review  Review?  @relation(fields: [reviewId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([userId, isRead, createdAt], map: "notifications_user_read_created_idx")
+  @@index([actorId])
+  @@index([reviewId])
+  @@index([commentId])
   @@map("notifications")
 }
