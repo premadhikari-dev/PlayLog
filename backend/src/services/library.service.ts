@@ -13,6 +13,8 @@ const LIBRARY_ENTRY_INCLUDE = {
   game: { include: GAME_WITH_GENRES },
 } satisfies Prisma.UserGameInclude;
 
+/** Callers outside the owner-only library routes can ask for several statuses at once. */
+type LibraryFilter = Omit<LibraryQuery, "status"> & { status?: Prisma.UserGameWhereInput["status"] };
 type LibraryDatabase = Pick<PrismaClient, "game" | "userGame">;
 type GameWithGenres = Prisma.GameGetPayload<{ include: typeof GAME_WITH_GENRES }>;
 type LibraryEntryWithGame = Prisma.UserGameGetPayload<{ include: typeof LIBRARY_ENTRY_INCLUDE }>;
@@ -31,6 +33,7 @@ function unavailableGame(): AppError {
 function isApprovedLocalGame(game: GameWithGenres): boolean {
   return isApprovedCatalogueGame({
     id: game.externalApiId,
+    hidden: game.hidden,
     name: game.name,
     description: game.description,
     genres: game.genres.map(({ genre }) => ({ name: genre.name })),
@@ -55,7 +58,7 @@ function toLibraryEntry(entry: LibraryEntryWithGame) {
   };
 }
 
-function orderBy(input: LibraryQuery): Prisma.UserGameOrderByWithRelationInput[] {
+function orderBy(input: LibraryFilter): Prisma.UserGameOrderByWithRelationInput[] {
   const direction = input.sortOrder;
   switch (input.sortBy) {
     case "addedAt":
@@ -69,7 +72,7 @@ function orderBy(input: LibraryQuery): Prisma.UserGameOrderByWithRelationInput[]
   }
 }
 
-function libraryWhere(userId: string, input: Pick<LibraryQuery, "status" | "genre"> = {}): Prisma.UserGameWhereInput {
+function libraryWhere(userId: string, input: Pick<LibraryFilter, "status" | "genre"> = {}): Prisma.UserGameWhereInput {
   const blockedIds = [...MANUALLY_BLOCKED_RAWG_GAME_IDS];
   return {
     userId,
@@ -111,7 +114,7 @@ export function createLibraryService(database: LibraryDatabase = prisma) {
       }
     },
 
-    async getLibrary(userId: string, input: LibraryQuery) {
+    async getLibrary(userId: string, input: LibraryFilter) {
       // Filter in memory before slicing so legacy low-quality rows do not create short pages or inflate totals.
       const entries = await database.userGame.findMany({
         where: libraryWhere(userId, input),

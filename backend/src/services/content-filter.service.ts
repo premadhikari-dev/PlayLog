@@ -1,6 +1,8 @@
 type MetadataRecord = Record<string, unknown>;
 
 const CLEAR_EXPLICIT_CONTENT = /(?:^|\s)(?:hentai|h3ntai|p\s*o\s*r\s*n(?:ography|ographic)?|porno|xxx|nsfw|adults?\s+only|erotic(?:a)?|sex\s+(?:simulator|simulation|game(?:play)?|content|scenes?|with|doll)|sexual\s+(?:content|simulation|gameplay)|explicit\s+(?:sex|sexual)|sexually\s+explicit)(?=$|\s)/iu;
+// Titles only: cached database rows keep no RAWG tags or rating, so the title may be the sole signal.
+const EXPLICIT_TITLE = /(?:^|\s)(?:sexy?|sexual|adult\s+game|naked|nudes?|nudity|boobs?|tits|milfs?|bdsm|femdom|harem|strippers?|strip\s+(?:poker|club)|waifus?|ecchi|lewd|horny|bikinis?(?!\s+bottom)|pant(?:y|ies)|busty|fetish|orgy|brothel|sluts?|whores?|hookers?|playboy|lust|kamasutra|succubus|undressed|fuck\p{L}*|leisure\s+suit\s+larry|huniepop|onechanbara|senran\s+kagura|gal\s+gun|criminal\s+girls|drive\s+girls|akiba\s+s\s+trip|yu\s+no|alt\s+girl)(?=$|\s)|^dead\s+or\s+alive(?=$|\s)/u;
 const CLEAR_EXPLICIT_TAG = /^(?:hentai|h3ntai|porn|pornography|pornographic|porno|xxx|nsfw|adult only|adults only|erotic|erotica|sex simulator|sex simulation|sex game|sexual content|explicit sexual content|sexually explicit)$/u;
 const NUDITY_TAG = /^(?:nude|nudity)$/u;
 const ADULTS_ONLY_RATING = /(?:^|\s)adults?\s+only(?:\s|$)/u;
@@ -98,6 +100,7 @@ export function hasExplicitSexualContent(game: MetadataRecord): boolean {
     hasClearExplicitTag(tags)
     || hasClearExplicitTag(genres)
     || hasClearExplicitText(game.name)
+    || normalizedLabels(game.name).some((title) => EXPLICIT_TITLE.test(title))
     || hasClearExplicitText(game.description)
     || hasClearExplicitText(game.description_raw)
     || hasClearExplicitText(tags)

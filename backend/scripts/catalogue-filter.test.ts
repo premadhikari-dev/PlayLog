@@ -7,7 +7,7 @@ import { z } from "zod";
 import { errorHandler } from "../src/middleware/error-handler.js";
 import { createGamesRouter } from "../src/routes/games.routes.js";
 import { createRawgCatalogueService, type RawgGet } from "../src/services/rawg.service.js";
-import { isApprovedCatalogueGame } from "../src/services/catalogue-filter.service.js";
+import { isApprovedCatalogueGame, isTrustedRawgGame } from "../src/services/catalogue-filter.service.js";
 import { hasExplicitSexualContent } from "../src/services/content-filter.service.js";
 import { isCatalogueQualityGame } from "../src/services/catalogue-quality.service.js";
 
@@ -30,7 +30,7 @@ type ApiResponse = {
 };
 
 function game(id: number, name: string, extra: GameRecord = {}): GameRecord {
-  return { id, name, slug: `game-${id}`, ...extra };
+  return { id, name, slug: `game-${id}`, metacritic: 80, ...extra };
 }
 
 function genre(id: number, name: string, extra: GenreRecord = {}): GenreRecord {
@@ -143,6 +143,13 @@ test("adult-content filtering uses ESRB, titles, tags, and descriptions conserva
   assert.equal(hasExplicitSexualContent({ name: "Doom Eternal", description: "Fast-paced action against demons." }), false);
   assert.equal(hasExplicitSexualContent({ name: "A Summer Romance", description: "A gentle story about relationships." }), false);
   assert.equal(hasExplicitSexualContent({ name: "Xylophone Quest" }), false);
+  for (const name of ["Essex Racing", "SpongeBob: Battle for Bikini Bottom", "Desperados: Wanted Dead or Alive"]) {
+    assert.equal(hasExplicitSexualContent({ name }), false, name);
+  }
+  assert.equal(hasExplicitSexualContent({ name: "Life Story", description: "Choose the age and sex of your character." }), false);
+  for (const name of ["Sex Quest", "SEX! At Alexanderplatz", "Sex-Loving Family", "Knightly Passions (Adult Game) 18+", "Femdom Waifu", "Dead or Alive 5"]) {
+    assert.equal(hasExplicitSexualContent({ name }), true, name);
+  }
 });
 
 test("catalogue-quality filtering rejects placeholders but keeps legitimate sparse games", () => {
@@ -163,6 +170,23 @@ test("manual blocks and automated checks combine before a game is approved", () 
   assert.equal(isApprovedCatalogueGame(game(876543, "Apparently harmless"), manualIds), false);
   assert.equal(isApprovedCatalogueGame(game(876544, "Hentai archive"), manualIds), false);
   assert.equal(isApprovedCatalogueGame(game(876545, "Hades"), manualIds), true);
+});
+
+test("live games need evidence of being reviewed or rated, and hidden rows stay hidden", async () => {
+  const mature = { slug: "mature" };
+  assert.equal(isTrustedRawgGame({ id: 1, name: "Innocent Title" }), false);
+  assert.equal(isTrustedRawgGame({ id: 1, metacritic: null, esrb_rating: null, ratings_count: 500 }), false);
+  assert.equal(isTrustedRawgGame({ id: 1, esrb_rating: mature, ratings_count: 2 }), false);
+  assert.equal(isTrustedRawgGame({ id: 1, esrb_rating: mature, ratings_count: 20 }), true);
+  assert.equal(isTrustedRawgGame({ id: 1, esrb_rating: { slug: "teen" }, ratings_count: 0 }), false);
+  assert.equal(isTrustedRawgGame({ id: 1, metacritic: 70 }), true);
+  assert.equal(isApprovedCatalogueGame({ id: 1, name: "Hades", hidden: true }), false);
+  assert.equal(isApprovedCatalogueGame({ id: 1, name: "Hades", hidden: false }), true);
+
+  const mock = createService({ gamePages: [[game(1, "Innocent Title", { metacritic: null }), game(2, "Hades")]] });
+  const page = await mock.service.listGames({ page: 1, pageSize: 20 });
+  assert.deepEqual(page.results.map(({ id }) => id), [2]);
+  assert.deepEqual(mock.cachedGames.map(({ id }) => id), [2]);
 });
 
 test("catalogue endpoint backfills approved results before paginating and only persists approved games", async () => {
@@ -232,6 +256,22 @@ test("genre filtering and sorting keep using the same approved-game pipeline", a
   const call = mock.calls.find((item) => item.path === "/games");
   assert.equal(call?.query.get("genres"), "action");
   assert.equal(call?.query.get("ordering"), "-rating");
+});
+
+test("descriptive tags add genres without duplicates, store features or the raw tags", async () => {
+  const mock = createService({ details: { 1: game(1, "Dark Station", {
+    genres: [{ id: 5, name: "RPG", slug: "role-playing-games-rpg" }],
+    tags: [
+      { id: 24, name: "RPG", slug: "rpg" },
+      { id: 17, name: "Survival Horror", slug: "survival-horror" },
+      { id: 16, name: "Horror", slug: "horror" },
+      { id: 40, name: "Steam Achievements", slug: "steam-achievements" },
+      null, { slug: "stealth" },
+    ],
+  }) } });
+  const details = await mock.service.getGameDetails(1) as GameRecord;
+  assert.deepEqual((details.genres as GenreRecord[]).map(({ name }) => name), ["RPG", "Horror", "Survival"]);
+  assert.equal("tags" in details, false);
 });
 
 test("genre endpoint omits explicit and placeholder genre labels and unfiltered game counts", async () => {

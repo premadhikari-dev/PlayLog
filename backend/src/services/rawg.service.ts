@@ -2,8 +2,9 @@ import { z } from "zod";
 import { env } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { AppError } from "../utils/app-error.js";
+import { TAG_GENRES } from "../config/tag-genres.config.js";
 import { MANUALLY_BLOCKED_RAWG_GAME_IDS } from "../config/catalogue-filter.config.js";
-import { isApprovedCatalogueGame, isApprovedCatalogueGenre } from "./catalogue-filter.service.js";
+import { isApprovedCatalogueGame, isApprovedCatalogueGenre, isTrustedRawgGame } from "./catalogue-filter.service.js";
 import type { CatalogueCandidate } from "./catalogue-quality.service.js";
 import type { GamesQuery, GenresQuery } from "../validation/games.schemas.js";
 
@@ -160,6 +161,10 @@ function propertyIsPresent<T extends object, K extends PropertyKey>(
 async function cacheGames(games: RawgGame[]): Promise<void> {
   if (games.length === 0) return;
 
+  // One sorted insert outside the transaction, so concurrent imports cannot deadlock on new genres.
+  const genreNames = [...new Set(games.flatMap(({ genres = [] }) => genres.map(({ name }) => name)))].sort();
+  await prisma.genre.createMany({ data: genreNames.map((name) => ({ name })), skipDuplicates: true });
+
   await prisma.$transaction(async (tx) => {
     for (const game of games) {
       const create = {
@@ -176,7 +181,8 @@ async function cacheGames(games: RawgGame[]): Promise<void> {
         description?: string | null;
         releaseDate?: Date | null;
         coverImage?: string | null;
-      } = { name: game.name };
+        hidden: boolean;
+      } = { name: game.name, hidden: false };
 
       if (propertyIsPresent(game, "description")) update.description = game.description ?? null;
       if (propertyIsPresent(game, "released")) update.releaseDate = rawgDate(game.released) ?? null;
@@ -191,16 +197,9 @@ async function cacheGames(games: RawgGame[]): Promise<void> {
 
       if (game.genres === undefined) continue;
 
-      const genreIds: string[] = [];
-      for (const genre of game.genres) {
-        const cachedGenre = await tx.genre.upsert({
-          where: { name: genre.name },
-          create: { name: genre.name },
-          update: {},
-          select: { id: true },
-        });
-        genreIds.push(cachedGenre.id);
-      }
+      const names = game.genres.map(({ name }) => name);
+      const cachedGenres = await tx.genre.findMany({ where: { name: { in: names } }, select: { id: true } });
+      const genreIds = cachedGenres.map(({ id }) => id);
 
       await tx.gameGenre.deleteMany({
         where: {
@@ -264,8 +263,19 @@ function sanitizeGenre(value: unknown): RawgGenre | undefined {
   return genre;
 }
 
+/** RAWG lists only one or two genres for most games, so its descriptive tags fill in the rest. */
+function genresFromTags(tags: unknown): RawgGenre[] {
+  if (!Array.isArray(tags)) return [];
+  return tags.flatMap((value) => {
+    const tag = readRecord(value);
+    if (typeof tag?.id !== "number" || typeof tag.slug !== "string") return [];
+    const { id } = tag;
+    return (TAG_GENRES.get(tag.slug) ?? []).map((name) => ({ id, name }));
+  });
+}
+
 function sanitizeGame(candidate: RawgCandidate, manuallyBlockedIds: ReadonlySet<number>): RawgGame | undefined {
-  if (!isApprovedCatalogueGame(candidate, manuallyBlockedIds)) return undefined;
+  if (!isApprovedCatalogueGame(candidate, manuallyBlockedIds) || !isTrustedRawgGame(candidate)) return undefined;
 
   const game: RawgGame = { id: candidate.id, name: candidate.name.trim() };
   const slug = typeof candidate.slug === "string" ? candidate.slug : undefined;
@@ -284,10 +294,11 @@ function sanitizeGame(candidate: RawgCandidate, manuallyBlockedIds: ReadonlySet<
   if (metacritic !== undefined) game.metacritic = metacritic;
   if (website !== undefined) game.website = website;
   if (Array.isArray(candidate.genres)) {
-    game.genres = candidate.genres.flatMap((genre) => {
+    const genres = candidate.genres.flatMap((genre) => {
       const safeGenre = sanitizeGenre(genre);
       return safeGenre ? [safeGenre] : [];
-    });
+    }).concat(genresFromTags(candidate.tags));
+    game.genres = genres.filter(({ name }, index) => genres.findIndex((genre) => genre.name === name) === index);
   }
   if (Array.isArray(candidate.platforms)) game.platforms = candidate.platforms;
   if (Array.isArray(candidate.developers)) game.developers = candidate.developers;
@@ -378,6 +389,8 @@ export function createRawgCatalogueService({
     for (let sourcePage = 1; sourcePage <= MAX_RAWG_PAGES_PER_REQUEST; sourcePage += 1) {
       const query = pageQuery(sourcePage, RAWG_PAGE_SIZE);
       if (input.search) query.set("search", input.search);
+      // Browse critic-reviewed games only, so the bounded scan is not spent on records the filter rejects.
+      else query.set("metacritic", "1,100");
       if (input.genre) query.set("genres", input.genre);
       // RAWG's relevance search is lost when `ordering` is combined with `search`.
       if (input.ordering && !input.search) query.set("ordering", input.ordering);
