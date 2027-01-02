@@ -12,6 +12,7 @@ const email = `playlog-auth-${suffix}@example.com`;
 const username = `auth_${suffix}`;
 const adminEmail = `playlog-admin-${suffix}@example.com`;
 const password = "DemoPassword-2026!";
+const genres = ["Action", "Indie", "Puzzle", "RPG", "Strategy"];
 
 type ApiResponse = {
   success?: boolean;
@@ -52,7 +53,7 @@ try {
   const unauthenticatedMe = await request("/api/auth/me");
   assertStatus(unauthenticatedMe, 401, "unauthenticated /me");
 
-  const registration = await postJson("/api/auth/register", { name: username, email, password });
+  const registration = await postJson("/api/auth/register", { name: username, email, password, genres });
   assertStatus(registration, 201, "registration");
   const registrationBody = await responseJson(registration);
   assert.equal(registrationBody.success, true);
@@ -70,7 +71,7 @@ try {
   assert.equal(await bcrypt.compare(password, created!.passwordHash), true, "stored bcrypt hash should match submitted password");
   assert.notEqual(created!.passwordHash, password, "database must not contain plaintext password");
 
-  const duplicate = await postJson("/api/auth/register", { name: `other_${suffix}`, email, password });
+  const duplicate = await postJson("/api/auth/register", { name: `other_${suffix}`, email, password, genres });
   assertStatus(duplicate, 409, "duplicate email registration");
 
   const invalid = await postJson("/api/auth/register", { name: "", email: "invalid", password: "short" });
@@ -80,9 +81,13 @@ try {
     name: `admin_${suffix}`,
     email: adminEmail,
     password,
+    genres,
     role: "ADMIN",
   });
   assertStatus(adminAttempt, 400, "administrator role injection");
+
+  const fewGenres = await postJson("/api/auth/register", { name: `few_${suffix}`, email: adminEmail, password, genres: genres.slice(1) });
+  assertStatus(fewGenres, 400, "registration with fewer than five genres");
 
   const wrongOrigin = await fetch(`${apiBase}/api/auth/me`, { headers: { Origin: "https://invalid.example" } });
   assertStatus(wrongOrigin, 403, "unexpected origin");

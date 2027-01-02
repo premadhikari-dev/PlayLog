@@ -11,6 +11,7 @@ Content-Type: application/json
 
 {
   "name": "playlog-auth-test",
+  "genres": ["Action", "Indie", "Puzzle", "RPG", "Strategy"],
   "email": "{{email}}",
   "password": "{{password}}"
 }
@@ -22,6 +23,7 @@ Content-Type: application/json
 
 {
   "name": "playlog-auth-test",
+  "genres": ["Action", "Indie", "Puzzle", "RPG", "Strategy"],
   "email": "{{email}}",
   "password": "{{password}}"
 }
@@ -44,6 +46,7 @@ Content-Type: application/json
 
 {
   "name": "another-test-user",
+  "genres": ["Action", "Indie", "Puzzle", "RPG", "Strategy"],
   "email": "playlog.admin-injection-test@example.com",
   "password": "{{password}}",
   "role": "ADMIN"

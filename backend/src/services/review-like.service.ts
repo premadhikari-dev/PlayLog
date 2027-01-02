@@ -1,13 +1,17 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
 import { AppError } from "../utils/app-error.js";
+import { notify } from "./notification.service.js";
 import { missing, requireVisibleReview } from "./social-shared.js";
 
 export const reviewLikes = {
   async add(userId: string, reviewId: string) {
-    await requireVisibleReview(reviewId);
     try {
-      await prisma.reviewLike.create({ data: { userId, reviewId } });
+      await prisma.$transaction(async tx => {
+        const review = await requireVisibleReview(reviewId, tx);
+        await tx.reviewLike.create({ data: { userId, reviewId } });
+        await notify(tx, { type: "REVIEW_LIKE", userId: review.userId, actorId: userId, reviewId });
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === "P2002") throw new AppError(409, "ALREADY_LIKED", "You already liked this review.");

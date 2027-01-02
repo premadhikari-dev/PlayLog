@@ -1,5 +1,6 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
+import { notify } from "./notification.service.js";
 import { isVisibleSocialGame, missing, pageResult, pageSlice, publicUser, requireVisibleReview, socialGame } from "./social-shared.js";
 import type { SocialPage } from "../validation/social.schemas.js";
 
@@ -10,9 +11,13 @@ const commentFields = {
 
 export const comments = {
   async create(userId: string, reviewId: string, content: string) {
-    await requireVisibleReview(reviewId);
     try {
-      return await prisma.comment.create({ data: { userId, reviewId, content }, select: commentFields });
+      return await prisma.$transaction(async tx => {
+        const review = await requireVisibleReview(reviewId, tx);
+        const comment = await tx.comment.create({ data: { userId, reviewId, content }, select: commentFields });
+        await notify(tx, { type: "COMMENT", userId: review.userId, actorId: userId, reviewId, commentId: comment.id });
+        return comment;
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") throw missing("REVIEW");
       throw error;

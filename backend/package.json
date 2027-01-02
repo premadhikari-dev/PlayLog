@@ -17,13 +17,17 @@
     "test:reviews": "tsx --test scripts/reviews.test.ts",
     "test:recommendation-algorithm": "tsx --test scripts/recommendation-algorithm.test.ts",
     "test:recommendations": "tsx --test scripts/recommendations.test.ts",
+    "test:profile": "tsx --test scripts/profile.test.ts",
     "test:social-unit": "tsx --test scripts/social-unit.test.ts",
     "test:social": "tsx --test scripts/social.test.ts",
+    "test:social-browser": "tsx --test scripts/social-browser.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:init": "prisma migrate dev --name init_playlog",
     "db:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
+    "db:recheck-games": "tsx scripts/recheck-games.ts",
+    "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {
@@ -47,6 +51,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.4",
     "@types/pg": "8.15.5",
+    "playwright-core": "^1.66.1",
     "prisma": "7.10.1",
     "tsx": "^4.23.15",
     "typescript": "5.9.3"

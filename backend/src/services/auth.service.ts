@@ -6,12 +6,13 @@ import type { AuthenticatedUser } from "../types/auth.js";
 import type { LoginInput, RegisterInput } from "../validation/auth.schemas.js";
 import { AUTH_TOKEN_TTL_SECONDS } from "../utils/auth-cookie.js";
 import { AppError } from "../utils/app-error.js";
+import { tasteGenreIds } from "./taste.service.js";
 
-const BCRYPT_ROUNDS = 12;
+export const BCRYPT_ROUNDS = 12;
 const JWT_ISSUER = "playlog-api";
 const JWT_AUDIENCE = "playlog-web";
 
-const safeUserSelect = {
+export const safeUserSelect = {
   id: true,
   username: true,
   email: true,
@@ -23,7 +24,7 @@ const safeUserSelect = {
 // Compare unknown emails against a real bcrypt hash too, reducing timing differences.
 const dummyPasswordHash = bcrypt.hash("playlog-invalid-login-dummy-password", BCRYPT_ROUNDS);
 
-function isUniqueConstraintError(error: unknown): boolean {
+export function isUniqueConstraintError(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -51,6 +52,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthenticatedU
     throw new AppError(409, "NAME_ALREADY_IN_USE", "This name is already in use.");
   }
 
+  const genreIds = await tasteGenreIds(input.genres);
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
   try {
@@ -60,6 +62,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthenticatedU
         username: input.name,
         email: input.email,
         passwordHash,
+        genres: { create: genreIds.map((genreId) => ({ genreId })) },
       },
       select: safeUserSelect,
     });

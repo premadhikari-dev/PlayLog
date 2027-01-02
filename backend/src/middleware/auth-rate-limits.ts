@@ -15,3 +15,4 @@ function createAuthRateLimit(windowMs: number, limit: number, identifier: string
 
 export const registrationRateLimit = createAuthRateLimit(60 * 60 * 1000, 5, "registration");
 export const loginRateLimit = createAuthRateLimit(15 * 60 * 1000, 10, "login");
+export const passwordRateLimit = createAuthRateLimit(15 * 60 * 1000, 10, "password");

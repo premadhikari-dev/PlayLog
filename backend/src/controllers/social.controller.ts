@@ -2,11 +2,12 @@ import type { Request, Response } from "express";
 import { follows } from "../services/follow.service.js";
 import { reviewLikes } from "../services/review-like.service.js";
 import { comments } from "../services/comment.service.js";
-import { getFeed } from "../services/social-feed.service.js";
+import { getPlayerGames } from "../services/player-games.service.js";
+import { getFeed, getPlayerReviews } from "../services/social-feed.service.js";
 import { notifications } from "../services/notification.service.js";
 import { sendSuccess } from "../utils/api-response.js";
 import { AppError } from "../utils/app-error.js";
-import { commentBody, commentParams, emptyBody, notificationParams, reviewParams, socialPageSchema, userParams } from "../validation/social.schemas.js";
+import { commentBody, commentParams, emptyBody, notificationParams, reviewParams, socialPageSchema, playerGamesSchema, userParams, userSearchSchema } from "../validation/social.schemas.js";
 
 function actor(req: Request) {
   if (!req.authUser) throw new AppError(401, "UNAUTHENTICATED", "Authentication is required.");
@@ -14,6 +15,24 @@ function actor(req: Request) {
 }
 
 export const social = {
+  async searchUsers(req: Request, res: Response) {
+    return sendSuccess(res, 200, await follows.search(userSearchSchema.parse(req.query)));
+  },
+  async topPlayers(_req: Request, res: Response) {
+    return sendSuccess(res, 200, { items: await follows.top() });
+  },
+  async playerGames(req: Request, res: Response) {
+    return sendSuccess(res, 200, await getPlayerGames(userParams.parse(req.params).userId, playerGamesSchema.parse(req.query)));
+  },
+  async playerReviews(req: Request, res: Response) {
+    return sendSuccess(res, 200, await getPlayerReviews(userParams.parse(req.params).userId, socialPageSchema.parse(req.query)));
+  },
+  async profile(req: Request, res: Response) {
+    return sendSuccess(res, 200, await follows.profile(userParams.parse(req.params).userId));
+  },
+  async unreadCount(req: Request, res: Response) {
+    return sendSuccess(res, 200, await notifications.unreadCount(actor(req)));
+  },
   async follow(req: Request, res: Response) {
     emptyBody.parse(req.body);
     return sendSuccess(res, 201, await follows.add(actor(req), userParams.parse(req.params).userId));

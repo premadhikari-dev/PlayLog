@@ -1,8 +1,10 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../db/prisma.js";
+import { requireUser } from "./follow.service.js";
 import { isVisibleSocialGame, publicUser, socialGame } from "./social-shared.js";
 import type { SocialPage } from "../validation/social.schemas.js";
 
-export async function getFeed(userId: string, { page, pageSize }: SocialPage) {
+async function reviewActivity(where: Prisma.ReviewWhereInput, { page, pageSize }: SocialPage, withContent: boolean) {
   const offset = (page - 1) * pageSize;
 
   // Catalogue checks run on stored metadata. Scan in batches so blocked games do
@@ -13,12 +15,12 @@ export async function getFeed(userId: string, { page, pageSize }: SocialPage) {
     let cursor: string | undefined;
     while (items.length <= pageSize) {
       const batch = await tx.review.findMany({
-        where: { user: { followers: { some: { followerId: userId } } } },
+        where,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         take: 100,
         select: {
-          id: true, createdAt: true, rating: true, spoiler: true,
+          id: true, createdAt: true, rating: true, spoiler: true, content: withContent,
           user: { select: publicUser }, game: { select: socialGame },
         },
       });
@@ -30,7 +32,7 @@ export async function getFeed(userId: string, { page, pageSize }: SocialPage) {
           createdAt: review.createdAt,
           actor: review.user,
           game: { gameId: review.game.externalApiId, title: review.game.name, coverImage: review.game.coverImage },
-          review: { id: review.id, rating: Number(review.rating), containsSpoilers: review.spoiler },
+          review: { id: review.id, rating: Number(review.rating), containsSpoilers: review.spoiler, ...(withContent ? { content: review.content } : {}) },
         });
         if (items.length > pageSize) break;
       }
@@ -39,4 +41,13 @@ export async function getFeed(userId: string, { page, pageSize }: SocialPage) {
     }
     return { items: items.slice(0, pageSize), pagination: { page, pageSize, hasNextPage: items.length > pageSize } };
   }, { isolationLevel: "RepeatableRead" });
+}
+
+export function getFeed(userId: string, query: SocialPage) {
+  return reviewActivity({ user: { followers: { some: { followerId: userId } } } }, query, false);
+}
+
+export async function getPlayerReviews(userId: string, query: SocialPage) {
+  await requireUser(userId);
+  return reviewActivity({ userId }, query, true);
 }

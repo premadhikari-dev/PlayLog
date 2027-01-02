@@ -6,13 +6,15 @@ import { isApprovedCatalogueGame } from "./catalogue-filter.service.js";
 
 const publicFields = {
   id: true, content: true, rating: true, spoiler: true, createdAt: true, updatedAt: true,
-  user: { select: { username: true } },
+  user: { select: { id: true, username: true } },
+  _count: { select: { likes: true, comments: true } },
   game: { select: { externalApiId: true } },
 } satisfies Prisma.ReviewSelect;
 
 function present(row: Prisma.ReviewGetPayload<{ select: typeof publicFields }>) {
   return {
     id: row.id, gameId: row.game.externalApiId, username: row.user.username,
+    authorId: row.user.id, likeCount: row._count.likes, commentCount: row._count.comments,
     rating: Number(row.rating), content: row.content, containsSpoilers: row.spoiler,
     createdAt: row.createdAt, updatedAt: row.updatedAt,
   };
@@ -21,10 +23,10 @@ function present(row: Prisma.ReviewGetPayload<{ select: typeof publicFields }>) 
 async function approvedGame(externalApiId: number) {
   const game = await prisma.game.findUnique({
     where: { externalApiId },
-    select: { id: true, name: true, description: true, genres: { select: { genre: { select: { name: true } } } } },
+    select: { id: true, hidden: true, name: true, description: true, genres: { select: { genre: { select: { name: true } } } } },
   });
   if (!game || !isApprovedCatalogueGame({
-    id: externalApiId, name: game.name, description: game.description, genres: game.genres.map(link => link.genre),
+    id: externalApiId, hidden: game.hidden, name: game.name, description: game.description, genres: game.genres.map(link => link.genre),
   })) throw new AppError(404, "GAME_NOT_FOUND", "That game is unavailable.");
   return game.id;
 }

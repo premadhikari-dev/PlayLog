@@ -1,10 +1,19 @@
 import { Router } from "express";
+import { profile } from "../controllers/profile.controller.js";
 import { social } from "../controllers/social.controller.js";
 import { requireAuth } from "../middleware/authenticate.js";
 import { requireTrustedOrigin } from "../middleware/auth-origin.js";
 
 const router = Router();
 const write = [requireTrustedOrigin, requireAuth];
+
+router.get("/users", requireAuth, social.searchUsers);
+router.get("/users/top", requireAuth, social.topPlayers);
+router.get("/users/:userId", social.profile);
+router.get("/users/:userId/avatar", profile.avatar);
+router.get("/users/:userId/games", social.playerGames);
+router.get("/users/:userId/reviews", social.playerReviews);
+router.get("/notifications/unread-count", requireAuth, social.unreadCount);
 
 router.post("/users/:userId/follow", write, social.follow);
 router.delete("/users/:userId/follow", write, social.unfollow);

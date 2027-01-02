@@ -1,6 +1,6 @@
 # Playlog authentication setup and checks
 
-The authentication endpoints use the existing `users` table without changing the Prisma schema or migration.
+The authentication endpoints use the `users` table. Genres chosen at registration are stored in `user_genres`.
 
 ## Environment
 
@@ -21,7 +21,7 @@ The API listens on `http://localhost:5000` by default. To run the automated endp
 
 ## Endpoint behavior
 
-All responses use `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }`. Registration accepts only `name`, `email`, and `password`. The existing schema has `username` and no `role`, so `name` is stored as `username`; every registration is an ordinary user, and extra fields (including `role`) are rejected.
+All responses use `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }`. Registration requires `name`, `email`, `password` and `genres` (at least five different names from `GET /api/profile/genre-options`). The schema has `username` and no `role`, so `name` is stored as `username`; every registration is an ordinary user, and extra fields (including `role`) are rejected.
 
 - `POST /api/auth/register`: 201 on success; 409 when the email or username is already in use.
 - `POST /api/auth/login`: 200 on success and sets the 15-minute HttpOnly `playlog_auth` cookie; invalid email/password both return the same 401 response.
@@ -32,7 +32,7 @@ Allowed browser origins are restricted to `FRONTEND_URL` and credentialed CORS i
 
 ## Test checklist
 
-`npm run test:auth-smoke` checks successful registration, duplicate email, invalid input, role injection, bcrypt hash storage, correct and incorrect login, generic invalid credentials, `/me` before and after login/logout, cookie attributes, credentialed CORS, and origin rejection. It reports only pass/fail assertions and does not print passwords, hashes, JWTs, or database connection details.
+`npm run test:auth-smoke` checks successful registration, duplicate email, invalid input, too few genres, role injection, bcrypt hash storage, correct and incorrect login, generic invalid credentials, `/me` before and after login/logout, cookie attributes, credentialed CORS, and origin rejection. It reports only pass/fail assertions and does not print passwords, hashes, JWTs, or database connection details.
 
 Manual checklist using `auth.http`:
 

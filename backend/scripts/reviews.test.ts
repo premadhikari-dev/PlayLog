@@ -39,7 +39,7 @@ test("review API with PostgreSQL and cookie authentication", async t => {
     const credentials = { email: name + "@example.invalid", password: randomUUID() + "Aa1!" };
     const res = await fetch(base + "/api/auth/register", {
       method: "POST", headers: { Origin: env.FRONTEND_URL, "Content-Type": "application/json" },
-      body: JSON.stringify({ name, ...credentials }),
+      body: JSON.stringify({ name, genres: ["Action", "Indie", "Puzzle", "RPG", "Strategy"], ...credentials }),
     });
     assert.equal(res.status, 201);
     const { data } = await res.json();
@@ -89,7 +89,10 @@ test("review API with PostgreSQL and cookie authentication", async t => {
   assert.equal(first.containsSpoilers, true);
   assert.equal(first.rating, 4.5);
   assert.equal(first.gameId, gameId);
-  assert.deepEqual(Object.keys(first).sort(), ["id","gameId","username","rating","content","containsSpoilers","createdAt","updatedAt"].sort());
+  assert.equal(first.authorId, users[0]);
+  assert.equal(first.likeCount, 0);
+  assert.equal(first.commentCount, 0);
+  assert.deepEqual(Object.keys(first).sort(), ["id","gameId","username","authorId","likeCount","commentCount","rating","content","containsSpoilers","createdAt","updatedAt"].sort());
   await api("POST", "", 409, a.cookie, submission);
   assert.deepEqual((await api("GET", mine, 200, a.cookie)).review, first);
   assert.equal((await api("GET", mine, 200, b.cookie)).review, null);

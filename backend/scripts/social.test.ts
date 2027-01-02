@@ -78,6 +78,11 @@ test("social endpoints use cookie identity and protect records in PostgreSQL", a
   await request("DELETE", target + "/follow", 404, c.cookie);
   await request("POST", target + "/follow", 201, c.cookie);
   assert.deepEqual(await request("GET", target + "/follow-counts", 200), { followers: 2, following: 0 });
+  assert.deepEqual(await request("GET", target, 200), {
+    id: b.id, username: b.username, profileImage: null, followers: 2, following: 0,
+    bio: null, favouriteGenres: [], libraryGenres: [],
+  });
+  await request("GET", "/users/" + randomUUID(), 404);
   const first = await request("GET", target + "/followers?pageSize=1", 200);
   const second = await request("GET", target + "/followers?pageSize=1&page=2", 200);
   assert.deepEqual(new Set([first.items[0].user.id, second.items[0].user.id]), new Set([a.id, c.id]));
@@ -89,6 +94,45 @@ test("social endpoints use cookie identity and protect records in PostgreSQL", a
   const newer = await review(b.id, "Northern Summit", "2024-02-01");
   await review(b.id, "Untitled Game", "2024-04-01");
   await review(c.id, "Copper Mountain", "2024-03-01");
+  const ratings = await request("GET", target + "/reviews?pageSize=1", 200);
+  assert.deepEqual(ratings.items.map((entry: { review: { id: string } }) => entry.review.id), [newer.id]);
+  assert.equal(ratings.items[0].review.content, "Test review");
+  assert.equal(ratings.pagination.hasNextPage, true);
+  const olderRatings = await request("GET", target + "/reviews?pageSize=1&page=2", 200);
+  assert.deepEqual(olderRatings.items.map((entry: { review: { id: string } }) => entry.review.id), [older.id]);
+  assert.equal(olderRatings.pagination.hasNextPage, false);
+  await request("GET", "/users/" + randomUUID() + "/reviews", 404);
+
+  // games[2] is "Untitled Game", which the catalogue rules hide.
+  const shelf = [[0, "PLAYED"], [1, "WANT_TO_PLAY"], [3, "DROPPED"]] as const;
+  await prisma.userGame.createMany({ data: shelf.map(([index, status]) => ({
+    userId: b.id, gameId: games[index], status, personalRating: 9, updatedAt: new Date(2024, index, 1),
+  })) });
+  type PlayerGame = { title: string; status: string };
+  const playerGames = async (query: string) => (await request("GET", target + "/games" + query, 200)).items
+    .map((item: PlayerGame) => item.title + ":" + item.status);
+  assert.deepEqual(await playerGames(""), ["Copper Mountain:DROPPED", "Northern Summit:WANT_TO_PLAY", "Silver Horizon:PLAYED"]);
+  assert.deepEqual(await playerGames("?list=played"), ["Copper Mountain:DROPPED", "Silver Horizon:PLAYED"]);
+  assert.deepEqual(await playerGames("?list=wishlist"), ["Northern Summit:WANT_TO_PLAY"]);
+  assert.doesNotMatch(JSON.stringify(await request("GET", target + "/games", 200)), /personalRating/);
+  await request("GET", target + "/games?list=other", 400);
+  await request("GET", "/users/" + randomUUID() + "/games", 404);
+  await request("GET", "/users/top", 401);
+  const top: Array<{ gamesPlayed: number; reviews: number }> = (await request("GET", "/users/top", 200, a.cookie)).items;
+  assert.ok(top.length >= 1 && top.length <= 10);
+  assert.ok(top.every((player, i) => player.gamesPlayed > 0 && (i === 0 || top[i - 1].gamesPlayed > player.gamesPlayed
+    || (top[i - 1].gamesPlayed === player.gamesPlayed && top[i - 1].reviews >= player.reviews))));
+
+  await request("GET", "/users?q=" + tag, 401);
+  await request("GET", "/users?q=" + "x".repeat(33), 400, a.cookie);
+  const found = await request("GET", "/users?q=SOCIAL_" + tag + "&pageSize=2", 200, a.cookie);
+  assert.deepEqual(found.items, [
+    { id: a.id, username: a.username, profileImage: null, gamesPlayed: 0, reviews: 0 },
+    { id: b.id, username: b.username, profileImage: null, gamesPlayed: 2, reviews: 3 },
+  ]);
+  assert.equal(found.pagination.totalItems, 3);
+  assert.deepEqual((await request("GET", "/users?q=social%25" + tag, 200, a.cookie)).items, []);
+  assert.ok((await request("GET", "/users", 200, a.cookie)).items.length >= 3);
   await request("GET", "/feed", 401);
   await request("GET", "/feed?userId=" + c.id, 400, a.cookie);
   const feed = await request("GET", "/feed?pageSize=1", 200, a.cookie);
@@ -124,7 +168,7 @@ test("social endpoints use cookie identity and protect records in PostgreSQL", a
   const { comment } = await request("POST", commentList, 201, a.cookie, { content: "  First comment  " });
   assert.equal(comment.content, "First comment");
   assert.equal(comment.user.username, a.username);
-  await request("POST", commentList, 201, c.cookie, { content: "Second comment" });
+  const { comment: secondComment } = await request("POST", commentList, 201, c.cookie, { content: "Second comment" });
   const comments = await request("GET", commentList + "?pageSize=1", 200);
   assert.equal(comments.pagination.totalItems, 2);
   assert.equal(comments.items.length, 1);
@@ -135,17 +179,55 @@ test("social endpoints use cookie identity and protect records in PostgreSQL", a
   await request("DELETE", commentPath, 200, a.cookie);
   assert.equal((await request("GET", commentList, 200)).pagination.totalItems, 1);
 
-  // Existing-schema notification fixtures verify read controls while event provenance awaits approval.
-  const one = await prisma.notification.create({ data: { userId: b.id, type: "FOLLOW" } });
-  const two = await prisma.notification.create({ data: { userId: b.id, type: "COMMENT" } });
+  await request("POST", path + "/like", 201, b.cookie);
+  await request("POST", commentList, 201, b.cookie, { content: "My own review" });
   const other = await prisma.notification.create({ data: { userId: a.id, type: "SYSTEM" } });
   await request("GET", "/notifications", 401);
-  const inbox = await request("GET", "/notifications?pageSize=1", 200, b.cookie);
-  assert.equal(inbox.pagination.totalItems, 2);
-  assert.equal(inbox.items.length, 1);
+  await request("GET", "/notifications/unread-count", 401);
+  assert.deepEqual(await request("GET", "/notifications/unread-count", 200, b.cookie), { unreadCount: 5 });
+  const page = await request("GET", "/notifications?pageSize=1", 200, b.cookie);
+  assert.equal(page.pagination.totalItems, 5);
+  assert.equal(page.items.length, 1);
+  const inbox = await request("GET", "/notifications", 200, b.cookie);
+  type Notice = {
+    id: string; type: string; actor: { username: string } | null;
+    review: { id: string; gameTitle: string } | null; comment: { id: string } | null;
+  };
+  const notices: Notice[] = inbox.items;
+  const follow = notices.filter(item => item.type === "FOLLOW");
+  assert.deepEqual(new Set(follow.map(item => item.actor?.username)), new Set([a.username, c.username]));
+  assert.equal(follow.length, 2);
+  const likes = notices.filter(item => item.type === "REVIEW_LIKE");
+  assert.equal(likes.length, 1);
+  assert.equal(likes[0].actor?.username, a.username);
+  assert.equal(likes[0].review?.id, newer.id);
+  assert.equal(likes[0].review?.gameTitle, "Northern Summit");
+  const replies = notices.filter(item => item.type === "COMMENT");
+  assert.equal(replies.length, 2);
+  assert.equal(replies.find(item => item.actor?.username === a.username)?.comment, null);
+  assert.equal(replies.find(item => item.actor?.username === c.username)?.comment?.id, secondComment.id);
+  assert.ok(notices.every(item => item.actor?.username !== b.username));
+
+  const legacy = await request("GET", "/notifications", 200, a.cookie);
+  assert.equal(legacy.items.length, 1);
+  assert.equal(legacy.items[0].actor, null);
+  assert.equal(legacy.items[0].review, null);
+  assert.equal(legacy.items[0].comment, null);
   await request("PATCH", "/notifications/" + other.id + "/read", 404, b.cookie);
-  await request("PATCH", "/notifications/" + one.id + "/read", 200, b.cookie);
-  assert.equal((await request("PATCH", "/notifications/read-all", 200, b.cookie)).updatedCount, 1);
-  assert.equal((await prisma.notification.findUniqueOrThrow({ where: { id: two.id } })).isRead, true);
+  await request("PATCH", "/notifications/" + follow[0].id + "/read", 200, b.cookie);
+  assert.equal((await request("PATCH", "/notifications/read-all", 200, b.cookie)).updatedCount, 4);
+  assert.equal((await request("PATCH", "/notifications/read-all", 200, b.cookie)).updatedCount, 0);
+  assert.deepEqual(await request("GET", "/notifications/unread-count", 200, b.cookie), { unreadCount: 0 });
   assert.equal((await prisma.notification.findUniqueOrThrow({ where: { id: other.id } })).isRead, false);
+
+  // Delete only disposable records to exercise each SET NULL relationship.
+  await prisma.user.delete({ where: { id: c.id } });
+  const deletedActor = (await request("GET", "/notifications", 200, b.cookie)).items
+    .find((item: Notice) => item.id === follow.find(row => row.actor?.username === c.username)?.id);
+  assert.equal(deletedActor.actor, null);
+  await prisma.review.delete({ where: { id: newer.id } });
+  const deletedReview = (await request("GET", "/notifications", 200, b.cookie)).items
+    .find((item: Notice) => item.id === likes[0].id);
+  assert.equal(deletedReview.review, null);
+  assert.equal(deletedReview.actor.username, a.username);
 });
