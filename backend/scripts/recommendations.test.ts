@@ -68,8 +68,8 @@ test("recommendations use real PostgreSQL data and the authenticated user's acti
     emptyReason: string | null;
     message: string | null;
   };
-  async function get(status: number, query = "", cookie?: string): Promise<Result> {
-    const res = await fetch(base + "/recommendations" + query, { headers: cookie ? { Cookie: cookie } : {} });
+  async function get(status: number, query = "", cookie?: string, path = "/recommendations"): Promise<Result> {
+    const res = await fetch(base + path + query, { headers: cookie ? { Cookie: cookie } : {} });
     assert.equal(res.status, status, query);
     return (await res.json()).data;
   }
@@ -112,16 +112,52 @@ test("recommendations use real PostgreSQL data and the authenticated user's acti
   ] });
 
   const result = await get(200, "", alice.cookie);
-  assert.deepEqual(result.items.map(({ gameId, similarity }) => [gameId, similarity]), [
-    [exact.externalApiId, 1], [partial.externalApiId, 0.5],
-  ]);
+  assert.deepEqual(result.items.map(({ gameId }) => gameId), [exact.externalApiId, partial.externalApiId]);
+  assert.equal(result.items[0].similarity, 1);
+  assert.ok(result.items[1].similarity > 0 && result.items[1].similarity < 1);
   assert.deepEqual(result.items[0].sharedGenres, [adventure.name, rpg.name]);
   assert.ok(result.items[0].explanation.includes(rpg.name));
   assert.equal(result.emptyReason, null);
   assert.equal((await get(200, "?limit=1", alice.cookie)).items.length, 1);
   assert.deepEqual((await get(200, "", bob.cookie)).items.map(({ gameId }) => gameId), [puzzleMatch.externalApiId]);
+  // Disliking puzzles pushes a puzzle hybrid below the plain RPG and removes the pure puzzle game.
+  const hybrid = await game("Riddle Kingdom", [rpg.id, puzzle.id]);
+  const byId = (items: Result["items"], id: number) => items.find(({ gameId }) => gameId === id);
+  const before = byId((await get(200, "", alice.cookie)).items, hybrid.externalApiId)!;
+  await prisma.review.create({ data: { userId: alice.id, gameId: bobAnchor.id, rating: 0.5, content: "" } });
+  const after = (await get(200, "", alice.cookie)).items;
+  const hybridAfter = byId(after, hybrid.externalApiId);
+  assert.ok((hybridAfter?.similarity ?? 0) < before.similarity);
+  assert.ok(!hybridAfter?.sharedGenres.includes(puzzle.name));
+  assert.equal(byId(after, puzzleMatch.externalApiId), undefined);
   const noMatches = await get(200, "", fresh.cookie);
   assert.deepEqual(noMatches.items, []);
   assert.equal(noMatches.emptyReason, "NO_ELIGIBLE_MATCHES");
   assert.ok(noMatches.message);
+
+  // Favourite genres alone are enough for a new user.
+  const starter = await account("starter");
+  await prisma.userGenre.create({ data: { userId: starter.id, genreId: puzzle.id } });
+  assert.ok(byId((await get(200, "", starter.cookie)).items, puzzleMatch.externalApiId));
+
+  const fromFollowing = async (cookie: string) => get(200, "", cookie, "/recommendations/following");
+  await get(401, "", undefined, "/recommendations/following");
+  assert.equal((await fromFollowing(starter.cookie)).emptyReason, "NO_FOLLOWING");
+  const wished = await game("Painted Harbour", [puzzle.id]);
+  const disliked = await game("Broken Harbour", [puzzle.id]);
+  await prisma.follow.createMany({ data: [alice, fresh].map(({ id }) => ({ followerId: starter.id, followingId: id })) });
+  await prisma.userGame.createMany({ data: [
+    { userId: alice.id, gameId: puzzleMatch.id, status: "COMPLETED" },
+    { userId: alice.id, gameId: wished.id, status: "WANT_TO_PLAY" },
+    { userId: alice.id, gameId: disliked.id, status: "DROPPED" },
+  ] });
+  const social = (await fromFollowing(starter.cookie)).items as Array<Result["items"][number] & { kind: string }>;
+  const kindOf = (id: number) => social.find(({ gameId }) => gameId === id)?.kind;
+  assert.equal(kindOf(puzzleMatch.externalApiId), "FAMILIAR");
+  assert.equal(kindOf(solo.externalApiId), "NEW");
+  assert.equal(kindOf(wished.externalApiId), undefined);
+  assert.equal(kindOf(disliked.externalApiId), undefined);
+  assert.equal(kindOf(bobAnchor.externalApiId), undefined); // Alice rated it 0.5.
+  await prisma.userGame.create({ data: { userId: starter.id, gameId: solo.id, status: "WANT_TO_PLAY" } });
+  assert.equal(byId((await fromFollowing(starter.cookie)).items, solo.externalApiId), undefined);
 });
