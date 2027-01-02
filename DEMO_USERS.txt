@@ -1,0 +1,48 @@
+PLAYLOG DEMO USERS
+
+For the local database only. Log in with the email and this password (the same for everyone):
+PlaylogDemo1!
+
+Most games played first. Running npm run db:seed in the backend folder updates this file.
+
+#   Username        Email                         Played  Want to play  Reviews  Followers  Following  Favourite genres
+1   demo_aarav      aarav@demo.example.com        64      5             41       10         4          Fantasy, Open World, RPG, Story Rich, Turn-Based
+2   demo_olivia     olivia@demo.example.com       58      8             47       8          2          Adventure, Mystery, Point & Click, Story Rich, Visual Novel, Walking Simulator
+3   demo_kenji      kenji@demo.example.com        53      3             29       5          12         Action, First-Person Shooter, Shooter, Tactical, Third-Person Shooter, War, Zombies
+4   demo_priya      priya@demo.example.com        49      9             38       9          3          Indie, Platformer, Relaxing, Retro, Rhythm
+5   demo_lucas      lucas@demo.example.com        46      4             12       4          7          Action, Adventure, Exploration, Historical, Open World, Racing
+6   demo_zara       zara@demo.example.com         42      7             33       5          11         Base Building, Casual, Crafting, Management, Relaxing, Simulation, Strategy
+7   demo_mateo      mateo@demo.example.com        39      2             21       11         5          Action, Co-op, Competitive, Massively Multiplayer, Shooter
+8   demo_chloe      chloe@demo.example.com        36      10            30       12         5          Indie, Metroidvania, Platformer, Relaxing, Retro, Roguelike
+9   demo_bibek      bibek@demo.example.com        34      6             17       6          10         Adventure, Exploration, Historical, Open World, Racing, Sandbox, Stealth
+10  demo_hana       hana@demo.example.com         31      5             26       10         11         Choices Matter, Fantasy, JRPG, RPG, Souls-like
+11  demo_ethan      ethan@demo.example.com        29      3             8        8          9          Action, First-Person Shooter, Sci-Fi, Shooter, Third-Person Shooter, Zombies
+12  demo_anisha     anisha@demo.example.com       27      8             22       11         12         Adventure, Choices Matter, Mystery, Story Rich, Thriller, Visual Novel, Walking Simulator
+13  demo_diego      diego@demo.example.com        25      4             14       5          7          Crafting, Horror, Post-Apocalyptic, Survival, Zombies
+14  demo_freya      freya@demo.example.com        24      6             19       6          11         Indie, Metroidvania, Platformer, Relaxing, Retro, Roguelike
+15  demo_rohan      rohan@demo.example.com        22      2             9        6          11         Casual, Co-op, Competitive, Fighting, Massively Multiplayer, Shooter, Sports
+16  demo_amelia     amelia@demo.example.com       21      7             16       7          8          Base Building, Casual, Relaxing, Sandbox, Simulation
+17  demo_omar       omar@demo.example.com         19      3             11       9          11         Action, Adventure, Exploration, Historical, Open World, Racing
+18  demo_sita       sita@demo.example.com         18      5             15       6          9          Adventure, Choices Matter, Mystery, Story Rich, Thriller, Visual Novel, Walking Simulator
+19  demo_jack       jack@demo.example.com         17      1             4        7          10         Action, First-Person Shooter, Sci-Fi, Shooter, Tactical
+20  demo_yuki       yuki@demo.example.com         16      6             13       7          12         Fantasy, JRPG, Open World, RPG, Souls-like, Turn-Based
+21  demo_nisha      nisha@demo.example.com        15      4             10       11         2          Base Building, Casual, Crafting, Management, Relaxing, Sandbox, Simulation
+22  demo_leo        leo@demo.example.com          14      2             6        6          10         Exploration, Horror, Open World, Survival, Thriller
+23  demo_ines       ines@demo.example.com         13      5             9        6          12         Adventure, Choices Matter, Mystery, Point & Click, Story Rich, Thriller
+24  demo_kabir      kabir@demo.example.com        12      3             7        9          6          Action, Co-op, Competitive, Fighting, Massively Multiplayer, Shooter, Sports
+25  demo_grace      grace@demo.example.com        11      4             8        6          9          Indie, Metroidvania, Platformer, Puzzle, Roguelike
+26  demo_tomas      tomas@demo.example.com        10      2             3        7          11         Action, Adventure, Historical, Open World, Sandbox, Stealth
+27  demo_sanjay     sanjay@demo.example.com       9       6             5        8          7          Choices Matter, Fantasy, JRPG, RPG, Souls-like, Story Rich, Turn-Based
+28  demo_lena       lena@demo.example.com         8       3             6        8          8          Base Building, Casual, Relaxing, Sandbox, Simulation
+29  demo_milan      milan@demo.example.com        7       1             2        7          5          Action, First-Person Shooter, Sci-Fi, Shooter, Third-Person Shooter, Zombies
+30  demo_ruby       ruby@demo.example.com         6       4             4        4          10         Indie, Metroidvania, Platformer, Puzzle, Retro, Rhythm, Roguelike
+31  demo_arjun      arjun@demo.example.com        5       0             3        9          2          First-Person Shooter, Sci-Fi, Shooter, Tactical, Third-Person Shooter, War
+32  demo_dev        dev@demo.example.com          5       2             3        6          11         Crafting, Horror, Post-Apocalyptic, Survival, Zombies
+33  demo_emma       emma@demo.example.com         4       0             3        10         2          Base Building, Casual, Management, Sandbox, Simulation, Strategy
+34  demo_maya       maya@demo.example.com         4       1             3        9          3          Fantasy, Open World, RPG, Story Rich, Turn-Based
+35  demo_sofia      sofia@demo.example.com        4       0             3        8          2          Adventure, Choices Matter, Point & Click, Story Rich, Thriller, Visual Novel, Walking Simulator
+36  demo_isla       isla@demo.example.com         4       5             2        8          8          Adventure, Mystery, Point & Click, Story Rich, Visual Novel, Walking Simulator
+37  demo_liam       liam@demo.example.com         3       1             3        9          3          Indie, Platformer, Relaxing, Retro, Rhythm
+38  demo_noah       noah@demo.example.com         3       1             3        9          2          Action, Adventure, Exploration, Open World, Racing, Sandbox, Stealth
+39  demo_gita       gita@demo.example.com         3       3             1        5          8          Base Building, Casual, Crafting, Management, Relaxing, Sandbox, Simulation
+40  demo_max        max@demo.example.com          1       2             1        7          7          Casual, Co-op, Competitive, Fighting, Sports

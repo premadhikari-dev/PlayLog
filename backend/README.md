@@ -12,14 +12,15 @@ This backend folder contains the initial PostgreSQL schema, Prisma ORM 7.10.1 co
 - `ListGame.position` is zero-based, must be nonnegative, and is unique within a list. A game can appear in many different lists but only once in one list.
 - Lists default to private. A list must be made public explicitly.
 - Foreign keys cascade when a parent record is deleted, so dependent join rows, reviews, likes, comments, follows, and notifications do not become orphans.
-- `GameGenre`, `ListGame`, `Follow`, and `ReviewLike` use composite primary keys. Those keys prevent duplicate pairs and support the normalized relationships needed for genre/library/list-based Jaccard similarity calculations.
+- `GameGenre`, `ListGame`, `Follow`, and `ReviewLike` use composite primary keys. Those keys prevent duplicate pairs and support the normalized relationships needed for genre-based similarity calculations.
 - A database check constraint prevents self-follows. Prisma ORM 7 does not represent PostgreSQL check constraints in its schema model, so the custom checks live in `prisma/migrations/20261129000000_init_playlog/migration.sql` and must be preserved in later migration history.
 
 ## Tables and fields
 
 | Table | Fields (database column: type) | Primary and unique keys |
 | --- | --- | --- |
-| `users` | `id: UUID`, `username: VARCHAR(32)`, `email: VARCHAR(254)`, `password_hash: VARCHAR(255)`, `bio: TEXT?`, `profile_image: VARCHAR(2048)?`, `created_at: TIMESTAMPTZ`, `updated_at: TIMESTAMPTZ` | PK `id`; unique `username`, `email` |
+| `users` | `id: UUID`, `username: VARCHAR(32)`, `email: VARCHAR(254)`, `password_hash: VARCHAR(255)`, `bio: TEXT?`, `profile_image: VARCHAR(2048)?`, `avatar: BYTEA?`, `created_at: TIMESTAMPTZ`, `updated_at: TIMESTAMPTZ` | PK `id`; unique `username`, `email` |
+| `user_genres` | `user_id: UUID`, `genre_id: UUID` | Composite PK `(user_id, genre_id)`; both columns are FKs |
 | `games` | `id: UUID`, `external_api_id: INTEGER`, `name: VARCHAR(255)`, `description: TEXT?`, `release_date: DATE?`, `cover_image: VARCHAR(2048)?`, `created_at: TIMESTAMPTZ`, `updated_at: TIMESTAMPTZ` | PK `id`; unique RAWG `external_api_id` |
 | `genres` | `id: UUID`, `name: VARCHAR(100)` | PK `id`; unique `name` |
 | `game_genres` | `game_id: UUID`, `genre_id: UUID` | Composite PK `(game_id, genre_id)`; both columns are FKs |
@@ -55,7 +56,7 @@ Indexes cover game-name/date lookups, reverse genre/game and game/list lookups, 
 3. The local `playlog_db` already has `init_playlog` applied. For a fresh empty database, run `npm run db:migrate:init`. Later, use `npm run db:migrate` for local schema changes and `npm run db:deploy` for applying committed migrations.
 4. Run `npm run db:status` to confirm Prisma sees the applied migration.
 
-No seed script is included yet. Sample games should use verified RAWG IDs so they cannot be mistaken for imported catalog records.
+Run `npm run db:seed` to add 40 demo accounts with libraries, reviews, follows, likes and comments. It uses verified RAWG IDs, keeps existing records, can be rerun safely and refuses any database that is not local. It writes every login and its totals to `DEMO_USERS.txt` in the project folder. Player sizes and tastes are set in `prisma/demo-players.ts`.
 
 ## RAWG game catalogue
 
@@ -67,7 +68,7 @@ After the migration is approved and applied:
 
 1. Open pgAdmin 4 and connect to the PostgreSQL server where `playlog_db` lives.
 2. Expand **Servers → your server → Databases → playlog_db → Schemas → public → Tables**, then right-click **Tables → Refresh**.
-3. You should see the 12 application tables above plus Prisma's `_prisma_migrations` bookkeeping table. Expand a table to inspect **Columns**, **Constraints**, and **Indexes**. PostgreSQL enum types are under **Schemas → public → Types**.
+3. You should see the 13 application tables above plus Prisma's `_prisma_migrations` bookkeeping table. Expand a table to inspect **Columns**, **Constraints**, and **Indexes**. PostgreSQL enum types are under **Schemas → public → Types**.
 4. To check foreign keys in SQL, open **Tools → Query Tool** for `playlog_db` and run:
 
 ```sql

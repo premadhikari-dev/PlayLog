@@ -1,7 +1,9 @@
 # PlayLog
 PlayLog - A Social Video Game Discovery, Tracking and Recommendation Platform
 
-Playlog is a social video game discovery, tracking, and recommendation platform for a TU BCA 6th Semester Project II. This repository contains the initial development environment; authentication, RAWG integration, API routes, and product pages are not implemented yet.
+PlayLog is a TU BCA 6th Semester Project II. It includes authentication, RAWG game discovery, a personal library, ratings, reviews, recommendations and social features.
+
+**Continuing development?** Read [HANDOFF.md](HANDOFF.md) and [AGENTS.md](AGENTS.md) first.
 
 ## Technology stack
 
@@ -10,7 +12,7 @@ Playlog is a social video game discovery, tracking, and recommendation platform 
 - Database: PostgreSQL, accessed by Prisma Client through the PostgreSQL driver adapter.
 - Package manager: npm, with separate frontend and backend packages.
 
-The scaffold was created with the official `create-next-app` CLI. Its empty App Router template provides the minimum layout and root route needed for TypeScript checks and production builds; it contains no Playlog product page.
+See [frontend setup](frontend/README.md) and [backend database notes](backend/README.md).
 
 ## Project structure
 
@@ -38,7 +40,7 @@ PlayLog/
 `-- README.md
 ```
 
-The database schema and migration are documented in [backend/README.md](backend/README.md). The `init_playlog` migration has already been applied to the local `playlog_db`; the existing schema and migration history are preserved. `seed.ts` is a placeholder and inserts no data.
+The database schema and migration are documented in [backend/README.md](backend/README.md). The `init_playlog` migration has already been applied to the local `playlog_db`; the existing schema and migration history are preserved. `npm run db:seed` in `backend` adds demo accounts and activity for local testing.
 
 ## Requirements
 
@@ -64,9 +66,9 @@ The stable `eslint-config-next` release currently pulls in plugins whose peer ra
 
 ## Environment variables
 
-For the backend, copy `backend/.env.example` to `backend/.env`. Set `DATABASE_URL` to the credentials and port configured in your local PostgreSQL installation. The other variables have local development defaults or placeholders; JWT and RAWG values are not used until those features are implemented.
+For a new setup, copy `backend/.env.example` to `backend/.env`. Configure `DATABASE_URL`, `JWT_SECRET` and `RAWG_API_KEY`. In `backend`, run `npm run db:generate` and apply the included migrations to the new local database with `npm run db:deploy`.
 
-For the frontend, copy `frontend/.env.example` to `frontend/.env.local`. It points to the future local API base URL.
+For a new frontend setup, copy `frontend/.env.example` to `frontend/.env.local`. Use `NEXT_PUBLIC_API_URL=http://localhost:5000/api`.
 
 Real `.env` files are ignored by the root `.gitignore`. Keep actual passwords, JWT secrets, and API keys out of `.env.example` and source control.
 
@@ -84,7 +86,7 @@ cd frontend
 npm run dev
 ```
 
-The backend listens on port `5000` by default. The frontend listens on port `3000`. No API routes or frontend product pages are defined yet.
+Open http://localhost:3000. The API defaults to http://localhost:5000/api.
 
 For a backend production build, run `npm run build` and then `npm start` from `backend`. For a frontend production build, run `npm run build` and then `npm start` from `frontend`.
 
@@ -112,4 +114,4 @@ npm run db:status
 
 `db:status` checks the recorded migration history without applying a migration. Do not rerun the initial migration against the existing database. To inspect tables in pgAdmin 4, expand **Servers → your server → Databases → playlog_db → Schemas → public → Tables**, then refresh **Tables**. Expand **Types** to see the PostgreSQL enums.
 
-Prisma Client is initialized in `src/db/prisma.ts` with `@prisma/adapter-pg`. It opens a connection only when a query runs. The backend entry point currently configures security headers, JSON parsing, cookies, and CORS; business routes are intentionally left for a later phase.
+Prisma Client is initialized in `backend/src/db/prisma.ts`. See `backend/src/app.ts` for the API routers.
